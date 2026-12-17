@@ -1,0 +1,1796 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Slotway — Interactive Script &amp; Function Explorer</title>
+  <style>
+    :root {
+      --bg: #0c0a1a;
+      --content: #131026;
+      --card: #1a1633;
+      --border: #2e2854;
+      --card-border: #262147;
+      --fg: #f3f1ff;
+      --muted: #a6a0c9;
+      --code-fg: #e2e8ff;
+      --primary: #f59e0b;
+      --primary-fg: #140d02;
+      --secondary: #241f46;
+      --secondary-fg: #e2defc;
+      --accent: #2b2458;
+      --link: #fbbf24;
+      --warning: #fcd34d;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+      --sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    [data-theme="light"] {
+      --bg: #f6f5fb;
+      --content: #ffffff;
+      --card: #ffffff;
+      --border: #dcd8ee;
+      --card-border: #e7e4f4;
+      --fg: #191533;
+      --muted: #5c567e;
+      --code-fg: #1e1b4b;
+      --primary: #d97706;
+      --primary-fg: #ffffff;
+      --secondary: #efedf9;
+      --secondary-fg: #26204a;
+      --accent: #fef3c7;
+      --link: #b45309;
+      --warning: #92400e;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--fg);
+      font-family: var(--sans);
+      font-size: 14px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .container { max-width: 1280px; margin: 0 auto; padding: 14px; display: flex; flex-direction: column; gap: 12px; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; }
+    .hidden { display: none !important; }
+    .truncate { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .mono { font-family: var(--mono); }
+
+    /* Header */
+    .header { padding: 14px 16px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+    .header-left { min-width: 0; flex: 1 1 320px; }
+    .title-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .title-row h1 { margin: 0; font-size: 18px; font-weight: 700; letter-spacing: -0.01em; }
+    .pill-badge { font-size: 12px; padding: 2px 8px; border-radius: 6px; background: var(--secondary); color: var(--secondary-fg); border: 1px solid var(--card-border); }
+    .subtitle { margin: 4px 0 0; font-size: 12px; color: var(--muted); }
+
+    .header-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; flex: 0 1 auto; }
+    .search-input {
+      width: 220px; max-width: 100%; padding: 6px 10px; font-size: 12px;
+      border-radius: 6px; border: 1px solid var(--border);
+      background: var(--content); color: var(--fg); outline: none;
+    }
+    .search-input::placeholder { color: var(--muted); }
+    .search-input:focus { border-color: var(--primary); }
+
+    .action-btn {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 6px 11px; font-size: 12px; font-weight: 600;
+      border-radius: 6px; border: 1px solid var(--card-border);
+      background: var(--secondary); color: var(--secondary-fg);
+      text-decoration: none; cursor: pointer; transition: border-color 0.15s, opacity 0.15s;
+    }
+    .action-btn:hover { border-color: var(--primary); }
+    .action-btn.primary { background: var(--primary); color: var(--primary-fg); border-color: var(--primary); }
+
+    /* Spin Flow */
+    .flow-section { padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; }
+    .flow-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .section-label { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); }
+    .flow-strip { display: flex; align-items: center; gap: 6px; overflow-x: auto; white-space: nowrap; padding-bottom: 2px; }
+    .flow-btn {
+      font-size: 12px; padding: 5px 10px; border-radius: 6px; cursor: pointer; flex-shrink: 0;
+      border: 1px solid var(--card-border); background: var(--content); color: var(--fg);
+      transition: border-color 0.15s, background 0.15s;
+    }
+    .flow-btn:hover { border-color: var(--primary); }
+    .flow-btn.active { background: var(--primary); color: var(--primary-fg); border-color: var(--primary); font-weight: 600; }
+    .flow-arrow { font-size: 12px; color: var(--muted); flex-shrink: 0; }
+
+    /* Mobile Nav */
+    .mobile-nav { display: flex; align-items: center; justify-content: space-between; padding: 8px 12px; font-size: 12px; gap: 8px; }
+    .mobile-back { padding: 4px 10px; border-radius: 6px; background: var(--secondary); color: var(--secondary-fg); border: 1px solid var(--card-border); font-weight: 600; cursor: pointer; font-size: 12px; }
+
+    /* Search Banner */
+    .search-box { padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; }
+    .search-top { display: flex; align-items: center; justify-content: space-between; font-size: 12px; }
+    .clear-link { background: none; border: none; color: var(--link); cursor: pointer; font-size: 12px; padding: 0; }
+    .clear-link:hover { text-decoration: underline; }
+    .search-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 8px; }
+
+    /* 3-Pane Grid */
+    .explorer-grid { display: grid; grid-template-columns: 1fr; gap: 12px; align-items: start; }
+    @media (min-width: 768px) {
+      .mobile-nav { display: none !important; }
+      .explorer-grid { grid-template-columns: 3fr 4fr 5fr; }
+      .flow-hint { display: inline !important; }
+    }
+    .flow-hint { display: none; font-size: 12px; color: var(--muted); }
+
+    .pane { padding: 10px; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+    .pane-detail { padding: 14px 16px; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+
+    .list-stack { display: flex; flex-direction: column; gap: 5px; }
+    .item-btn {
+      width: 100%; text-align: left; padding: 8px 10px; border-radius: 7px; cursor: pointer;
+      border: 1px solid var(--card-border); background: var(--content); color: var(--fg);
+      display: flex; flex-direction: column; gap: 3px; transition: border-color 0.15s;
+    }
+    .item-btn:hover { border-color: var(--primary); }
+    .item-btn.active-script { background: var(--primary); color: var(--primary-fg); border-color: var(--primary); }
+    .item-btn.active-fn { background: var(--accent); border-color: var(--primary); }
+
+    .item-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .item-title { font-size: 12px; font-weight: 600; font-family: var(--mono); }
+    .item-sub { font-size: 12px; color: var(--muted); }
+    .active-script .item-sub { color: var(--primary-fg); opacity: 0.9; }
+    .line-clamp-2 { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+
+    .pane-header { padding: 4px 6px 8px; border-bottom: 1px solid var(--card-border); }
+    .pane-header h2 { margin: 0; font-size: 14px; font-weight: 700; }
+    .pane-header p { margin: 3px 0 0; font-size: 12px; color: var(--muted); }
+
+    /* Detail */
+    .detail-head { border-bottom: 1px solid var(--card-border); padding-bottom: 10px; display: flex; flex-direction: column; gap: 6px; }
+    .detail-head h3 { margin: 0; font-size: 15px; font-weight: 700; font-family: var(--mono); word-break: break-word; }
+    .detail-summary { margin: 0; font-size: 13px; line-height: 1.55; }
+    .kind-badge { font-size: 12px; padding: 2px 8px; border-radius: 6px; font-weight: 600; border: 1px solid var(--card-border); }
+    .badge-event { background: var(--accent); color: var(--fg); }
+    .badge-coroutine { background: var(--secondary); color: var(--warning); }
+    .badge-public { background: var(--primary); color: var(--primary-fg); border-color: var(--primary); }
+    .badge-default { background: var(--secondary); color: var(--secondary-fg); }
+
+    .steps-list { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 4px; font-size: 12px; }
+
+    .conn-grid { display: grid; grid-template-columns: 1fr; gap: 8px; }
+    @media (min-width: 640px) { .conn-grid { grid-template-columns: 1fr 1fr; } }
+    .conn-box { background: var(--content); border: 1px solid var(--card-border); border-radius: 7px; padding: 10px; display: flex; flex-direction: column; gap: 6px; }
+    .chips-wrap { display: flex; flex-wrap: wrap; gap: 6px; }
+    .chip-btn {
+      font-size: 12px; font-family: var(--mono); padding: 3px 8px; border-radius: 5px; cursor: pointer;
+      background: var(--secondary); color: var(--secondary-fg); border: 1px solid var(--card-border);
+    }
+    .chip-btn:hover { border-color: var(--primary); }
+
+    .code-pre {
+      margin: 0; background: var(--content); border: 1px solid var(--card-border); border-radius: 7px;
+      padding: 12px; overflow-x: auto; font-size: 12px; font-family: var(--mono);
+      line-height: 1.55; color: var(--code-fg);
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+
+    <header class="card header">
+      <div class="header-left">
+        <div class="title-row">
+          <h1>Slotway Script Explorer</h1>
+          <span class="pill-badge">7 C# Scripts · Event-Driven OOP</span>
+        </div>
+        <p class="subtitle">Select a script, click any function to inspect what it does, trace event links, or follow the spin flow.</p>
+      </div>
+      <div class="header-actions">
+        <input id="searchInput" type="search" class="search-input" placeholder="Search functions or scripts..." />
+        <a class="action-btn primary" href="./game/">Play WebGL Game</a>
+        <a class="action-btn" href="https://github.com/avinash893/slotway" target="_blank" rel="noopener">GitHub Repo</a>
+        <button id="themeToggle" type="button" class="action-btn">Light Mode</button>
+      </div>
+    </header>
+
+    <section class="card flow-section">
+      <div class="flow-header">
+        <span class="section-label">Spin Execution Flow (Click a step)</span>
+        <span class="flow-hint">UI → Controller → Wallet → RNG → Reels → Payout → UI</span>
+      </div>
+      <div id="spinFlow" class="flow-strip"></div>
+    </section>
+
+    <div id="mobileNav" class="card mobile-nav">
+      <button id="mobileBackBtn" type="button" class="mobile-back hidden">← Back</button>
+      <span id="mobileCrumb" class="truncate" style="font-weight:600;">Scripts (7)</span>
+      <span style="color:var(--muted);">Tap to inspect</span>
+    </div>
+
+    <section id="searchResultsBox" class="card search-box hidden">
+      <div class="search-top">
+        <span id="searchCount" style="color:var(--muted);font-weight:600;"></span>
+        <button id="clearSearchBtn" type="button" class="clear-link">Clear search</button>
+      </div>
+      <div id="searchResultsList" class="search-grid"></div>
+    </section>
+
+    <main class="explorer-grid">
+      <aside id="paneScripts" class="card pane">
+        <div class="item-row" style="padding:4px 6px;">
+          <span class="section-label">Assets/Scripts/</span>
+          <span style="font-size:12px;color:var(--muted);">7 files</span>
+        </div>
+        <div id="scriptsList" class="list-stack"></div>
+      </aside>
+
+      <section id="paneFunctions" class="card pane hidden">
+        <div class="pane-header">
+          <div class="item-row">
+            <h2 id="selectedScriptTitle" class="truncate"></h2>
+            <span id="selectedScriptBadge" class="pill-badge" style="flex-shrink:0;"></span>
+          </div>
+          <p id="selectedScriptRole"></p>
+        </div>
+        <div id="functionsList" class="list-stack"></div>
+      </section>
+
+      <section id="paneDetail" class="card pane-detail hidden">
+        <div class="detail-head">
+          <div class="item-row" style="flex-wrap:wrap;">
+            <span id="detailScriptName" class="mono" style="font-size:12px;color:var(--muted);"></span>
+            <span id="detailKindBadge" class="kind-badge"></span>
+          </div>
+          <h3 id="detailTitle"></h3>
+          <p id="detailSummary" class="detail-summary"></p>
+        </div>
+
+        <div style="display:flex;flex-direction:column;gap:6px;">
+          <span class="section-label">Step-by-Step Behavior</span>
+          <ul id="detailSteps" class="steps-list"></ul>
+        </div>
+
+        <div class="conn-grid">
+          <div class="conn-box">
+            <span class="section-label">Triggered By</span>
+            <div id="detailTriggeredBy" class="chips-wrap"></div>
+          </div>
+          <div class="conn-box">
+            <span class="section-label">Calls / Emits</span>
+            <div id="detailCalls" class="chips-wrap"></div>
+          </div>
+        </div>
+
+        <div style="display:flex;flex-direction:column;gap:6px;">
+          <div class="item-row">
+            <span class="section-label">Exact Script Code</span>
+            <span id="detailLineRange" class="mono" style="font-size:12px;color:var(--muted);"></span>
+          </div>
+          <pre class="code-pre"><code id="detailCode"></code></pre>
+        </div>
+      </section>
+    </main>
+
+  </div>
+
+  <script>
+    const SCRIPTS = [
+      {
+        id: "SymbolData",
+        file: "SymbolData.cs",
+        layer: "Data Model",
+        role: "Defines the 4 symbol types and per-symbol Inspector configuration (sprite, RNG weight, payout multiplier).",
+        items: [
+          {
+            id: "SymbolType",
+            name: "enum SymbolType",
+            signature: "public enum SymbolType { Seven, Cherry, Bell, Bar }",
+            kind: "Data Type",
+            lines: "L5â€“L11",
+            summary: "Strongly-typed enum identifying the 4 playable slot symbols so win evaluation never relies on error-prone strings.",
+            steps: [
+              "Seven maps to slot-symbol1 (Jackpot symbol, checked directly in PayoutEvaluator).",
+              "Cherry (slot-symbol2), Bell (slot-symbol3), and Bar (slot-symbol4) represent standard symbols."
+            ],
+            triggeredBy: [],
+            calls: [
+              { script: "PayoutEvaluator", fn: "Evaluate", label: "PayoutEvaluator.Evaluate" },
+              { script: "PayoutEvaluator", fn: "AreAllMatching", label: "PayoutEvaluator.AreAllMatching" }
+            ],
+            code: `public enum SymbolType
+{
+    Seven,   // slot-symbol1 (Jackpot)
+    Cherry,  // slot-symbol2
+    Bell,    // slot-symbol3
+    Bar      // slot-symbol4
+}`
+          },
+          {
+            id: "SymbolDataClass",
+            name: "class SymbolData",
+            signature: "[Serializable] public class SymbolData",
+            kind: "Data Type",
+            lines: "L13â€“L34",
+            summary: "Serializable container holding one symbol's name, sprite, RNG probability weight, and 3-match bet multiplier.",
+            steps: [
+              "Marked [Serializable] so SlotMachineController exposes an editable array in the Unity Inspector.",
+              "weight controls selection odds in SlotRNG (Cherry=40, Bar=30, Bell=20, Seven=10).",
+              "payoutMultiplier scales the winning bet (Cherry=3x, Bar=5x, Bell=10x, Seven=25x)."
+            ],
+            triggeredBy: [
+              { script: "SlotMachineController", fn: "Awake", label: "SlotMachineController.Awake" }
+            ],
+            calls: [
+              { script: "SlotRNG", fn: "RollSymbol", label: "SlotRNG.RollSymbol" },
+              { script: "PayoutEvaluator", fn: "Evaluate", label: "PayoutEvaluator.Evaluate" }
+            ],
+            code: `[Serializable]
+public class SymbolData
+{
+    [Tooltip("The type of the symbol.")]
+    public SymbolType symbolType;
+
+    [Tooltip("The name of the symbol for display purposes.")]
+    public string symbolName;
+
+    [Tooltip("The sprite representing the symbol in the slot machine.")]
+    public Sprite symbolSprite;
+
+    [Tooltip("The weight of the symbol for random selection. More weight means more chance to appear in the slot machine.")]
+    public int weight = 10;
+
+    [Tooltip("Bet multiplier awarded when all 3 reels land on this symbol.")]
+    [Min(1)]
+    public int payoutMultiplier = 5;
+}`
+          }
+        ]
+      },
+      {
+        id: "SlotRNG",
+        file: "SlotRNG.cs",
+        layer: "Pure C# Logic",
+        role: "Plain C# weighted Random Number Generator that selects fair, independent reel outcomes.",
+        items: [
+          {
+            id: "Constructor",
+            name: "SlotRNG(...)",
+            signature: "public SlotRNG(SymbolData[] symbols, Random random = null)",
+            kind: "Constructor",
+            lines: "L14â€“L29",
+            summary: "Stores the symbol config, initializes System.Random, and precomputes the sum of all positive weights.",
+            steps: [
+              "Accepts an optional Random instance (defaults to new Random()) so unit tests can pass a seeded generator.",
+              "Sums every valid symbol's weight into _totalWeight once so individual rolls don't re-sum the array.",
+              "Throws ArgumentException if _totalWeight <= 0 to catch invalid Inspector setups immediately."
+            ],
+            triggeredBy: [
+              { script: "SlotMachineController", fn: "Awake", label: "SlotMachineController.Awake" }
+            ],
+            calls: [
+              { script: "SymbolData", fn: "SymbolDataClass", label: "SymbolData.weight" }
+            ],
+            code: `public SlotRNG(SymbolData[] symbols, Random random = null)
+{
+    _symbols = symbols;
+    _random = random ?? new Random();
+
+    // Precompute cumulative weight sum so each roll runs in O(n) without reallocating.
+    _totalWeight = 0;
+    for (int i = 0; i < _symbols.Length; i++)
+    {
+        if (_symbols[i] != null && _symbols[i].weight > 0)
+            _totalWeight += _symbols[i].weight;
+    }
+
+    if (_totalWeight <= 0)
+        throw new ArgumentException("Total symbol weight must be greater than zero.", nameof(symbols));
+}`
+          },
+          {
+            id: "RollSymbol",
+            name: "RollSymbol()",
+            signature: "public SymbolData RollSymbol()",
+            kind: "Public Method",
+            lines: "L34â€“L53",
+            summary: "Draws a uniform random integer in [0, _totalWeight) and maps it onto cumulative symbol weight intervals.",
+            steps: [
+              "Picks roll = _random.Next(0, _totalWeight) (e.g., 0..99 when weights sum to 100).",
+              "Walks _symbols accumulating cumulative += symbol.weight to carve non-overlapping number-line slices.",
+              "Returns the first symbol whose cumulative ceiling exceeds roll, with a final fallback return."
+            ],
+            triggeredBy: [
+              { script: "SlotRNG", fn: "RollReels", label: "SlotRNG.RollReels" }
+            ],
+            calls: [],
+            code: `public SymbolData RollSymbol()
+{
+    int roll = _random.Next(0, _totalWeight);
+    int cumulative = 0;
+
+    for (int i = 0; i < _symbols.Length; i++)
+    {
+        SymbolData symbol = _symbols[i];
+
+        if (symbol == null || symbol.weight <= 0)
+            continue;
+
+        cumulative += symbol.weight;
+        if (roll < cumulative)
+            return symbol;
+    }
+
+    // Fallback if weights were modified unexpectedly at runtime.
+    return _symbols[_symbols.Length - 1];
+}`
+          },
+          {
+            id: "RollReels",
+            name: "RollReels(int)",
+            signature: "public SymbolData[] RollReels(int reelCount)",
+            kind: "Public Method",
+            lines: "L58â€“L68",
+            summary: "Independently rolls one target SymbolData per reel for the upcoming spin.",
+            steps: [
+              "Validates that reelCount > 0.",
+              "Allocates a SymbolData[reelCount] array and fills each slot via an independent RollSymbol() call.",
+              "Returns the full outcome array to SlotMachineController before reel animations start."
+            ],
+            triggeredBy: [
+              { script: "SlotMachineController", fn: "TrySpin", label: "SlotMachineController.TrySpin" }
+            ],
+            calls: [
+              { script: "SlotRNG", fn: "RollSymbol", label: "SlotRNG.RollSymbol" }
+            ],
+            code: `public SymbolData[] RollReels(int reelCount)
+{
+    if (reelCount <= 0)
+        throw new ArgumentOutOfRangeException(nameof(reelCount), "Reel count must be positive.");
+
+    SymbolData[] results = new SymbolData[reelCount];
+    for (int i = 0; i < reelCount; i++)
+        results[i] = RollSymbol();
+
+    return results;
+}`
+          }
+        ]
+      },
+      {
+        id: "PayoutEvaluator",
+        file: "PayoutEvaluator.cs",
+        layer: "Pure C# Logic",
+        role: "Plain C# win-condition checker that calculates payout amounts and HUD result messages.",
+        items: [
+          {
+            id: "PayoutResult",
+            name: "struct PayoutResult",
+            signature: "public readonly struct PayoutResult",
+            kind: "Data Type",
+            lines: "L6â€“L20",
+            summary: "Immutable value type carrying IsWin, IsJackpot, PayoutAmount, and the display Message for a finished spin.",
+            steps: [
+              "Readonly properties ensure controllers and UI can read the spin outcome safely without mutating it.",
+              "IsJackpot lets SlotMachineController pick jackpotSfx over standard winSfx."
+            ],
+            triggeredBy: [
+              { script: "PayoutEvaluator", fn: "Evaluate", label: "PayoutEvaluator.Evaluate" }
+            ],
+            calls: [
+              { script: "SlotMachineController", fn: "HandleReelStopped", label: "SlotMachineController.HandleReelStopped" },
+              { script: "SlotUIManager", fn: "HandleSpinCompleted", label: "SlotUIManager.HandleSpinCompleted" }
+            ],
+            code: `public readonly struct PayoutResult
+{
+    public bool IsWin { get; }
+    public bool IsJackpot { get; }
+    public int PayoutAmount { get; }
+    public string Message { get; }
+
+    public PayoutResult(bool isWin, bool isJackpot, int payoutAmount, string message)
+    {
+        IsWin = isWin;
+        IsJackpot = isJackpot;
+        PayoutAmount = payoutAmount;
+        Message = message;
+    }
+}`
+          },
+          {
+            id: "Evaluate",
+            name: "Evaluate(...)",
+            signature: "public PayoutResult Evaluate(SymbolData[] results, int bet)",
+            kind: "Public Method",
+            lines: "L31â€“L60",
+            summary: "Checks whether all reels landed on the same SymbolType and computes bet * payoutMultiplier.",
+            steps: [
+              "Guards against null/empty results, non-positive bets, or null elements.",
+              "Calls AreAllMatching(results); if all match, computes payout = bet * matched.payoutMultiplier.",
+              "Flags SymbolType.Seven wins as IsJackpot = true and formats JACKPOT! or WIN! status text; otherwise returns Try Again! with 0 payout."
+            ],
+            triggeredBy: [
+              { script: "SlotMachineController", fn: "HandleReelStopped", label: "SlotMachineController.HandleReelStopped" }
+            ],
+            calls: [
+              { script: "PayoutEvaluator", fn: "AreAllMatching", label: "AreAllMatching" },
+              { script: "PayoutEvaluator", fn: "PayoutResult", label: "new PayoutResult" }
+            ],
+            code: `public PayoutResult Evaluate(SymbolData[] results, int bet)
+{
+    if (results == null || results.Length == 0 || bet <= 0)
+        return new PayoutResult(false, false, 0, "Invalid spin.");
+
+    for (int i = 0; i < results.Length; i++)
+    {
+        if (results[i] == null)
+            return new PayoutResult(false, false, 0, "Invalid symbol result.");
+    }
+
+    // Core win rule: all reels landed on the same symbol type.
+    if (AreAllMatching(results))
+    {
+        SymbolData matched = results[0];
+        int payout = bet * matched.payoutMultiplier;
+        bool isJackpot = matched.symbolType == SymbolType.Seven;
+
+        string label = string.IsNullOrEmpty(matched.symbolName) ? matched.symbolType.ToString() : matched.symbolName;
+        string message = isJackpot
+            ? $"JACKPOT! {results.Length}x {label} (+{payout})"
+            : $"WIN! {results.Length}x {label} (+{payout})";
+
+        return new PayoutResult(true, isJackpot, payout, message);
+    }
+
+    return new PayoutResult(false, false, 0, "Try Again!");
+}`
+          },
+          {
+            id: "AreAllMatching",
+            name: "AreAllMatching(...)",
+            signature: "private static bool AreAllMatching(SymbolData[] results)",
+            kind: "Private Helper",
+            lines: "L62â€“L71",
+            summary: "Compares every reel's symbolType against the first reel's symbolType.",
+            steps: [
+              "Reads firstType = results[0].symbolType.",
+              "Loops from index 1 to Length - 1 and returns false on the first mismatch; true if all match."
+            ],
+            triggeredBy: [
+              { script: "PayoutEvaluator", fn: "Evaluate", label: "PayoutEvaluator.Evaluate" }
+            ],
+            calls: [],
+            code: `private static bool AreAllMatching(SymbolData[] results)
+{
+    SymbolType firstType = results[0].symbolType;
+    for (int i = 1; i < results.Length; i++)
+    {
+        if (results[i].symbolType != firstType)
+            return false;
+    }
+    return true;
+}`
+          }
+        ]
+      },
+      {
+        id: "PlayerWallet",
+        file: "PlayerWallet.cs",
+        layer: "State / Economy",
+        role: "Owns player Credits and CurrentBet, enforces bet limits, and notifies UI via events.",
+        items: [
+          {
+            id: "WalletEvents",
+            name: "Properties & Events",
+            signature: "Credits, CurrentBet, MinBet, MaxBet, OnCreditsChanged, OnBetChanged",
+            kind: "Event / Property",
+            lines: "L18â€“L24",
+            summary: "Exposes read-only wallet values and C# Action<int> events so UI stays decoupled from economy logic.",
+            steps: [
+              "Credits and CurrentBet use private setters so outside scripts cannot corrupt balances directly.",
+              "MinBet => minBet and MaxBet => maxBet are read-only expression-bodied properties for UI bounds checks.",
+              "OnCreditsChanged and OnBetChanged broadcast every balance or bet change."
+            ],
+            triggeredBy: [],
+            calls: [
+              { script: "SlotUIManager", fn: "HandleCreditsChanged", label: "SlotUIManager.HandleCreditsChanged" },
+              { script: "SlotUIManager", fn: "HandleBetChanged", label: "SlotUIManager.HandleBetChanged" }
+            ],
+            code: `public int Credits { get; private set; }
+public int CurrentBet { get; private set; }
+public int MinBet => minBet;
+public int MaxBet => maxBet;
+
+public event Action<int> OnCreditsChanged;
+public event Action<int> OnBetChanged;`
+          },
+          {
+            id: "AwakeStart",
+            name: "Awake() & Start()",
+            signature: "private void Awake() / private void Start()",
+            kind: "Unity Lifecycle",
+            lines: "L26â€“L37",
+            summary: "Initializes starting credits and clamped bet in Awake, then broadcasts initial values in Start.",
+            steps: [
+              "Awake sets Credits = startingCredits (500) and clamps defaultBet (10) inside [minBet, maxBet].",
+              "Start invokes OnCreditsChanged and OnBetChanged after SlotUIManager.OnEnable has subscribed."
+            ],
+            triggeredBy: [],
+            calls: [
+              { script: "SlotUIManager", fn: "HandleCreditsChanged", label: "OnCreditsChanged" },
+              { script: "SlotUIManager", fn: "HandleBetChanged", label: "OnBetChanged" }
+            ],
+            code: `private void Awake()
+{
+    Credits = startingCredits;
+    CurrentBet = Mathf.Clamp(defaultBet, minBet, maxBet);
+}
+
+private void Start()
+{
+    // Push initial state after all UI listeners subscribe in OnEnable/Awake.
+    OnCreditsChanged?.Invoke(Credits);
+    OnBetChanged?.Invoke(CurrentBet);
+}`
+          },
+          {
+            id: "CanAffordBet",
+            name: "CanAffordBet()",
+            signature: "public bool CanAffordBet()",
+            kind: "Public Method",
+            lines: "L42â€“L45",
+            summary: "Checks whether CurrentBet is positive and covered by current Credits.",
+            steps: [
+              "Returns true only when CurrentBet > 0 and Credits >= CurrentBet."
+            ],
+            triggeredBy: [
+              { script: "PlayerWallet", fn: "TryDeductBet", label: "PlayerWallet.TryDeductBet" }
+            ],
+            calls: [],
+            code: `public bool CanAffordBet()
+{
+    return CurrentBet > 0 && Credits >= CurrentBet;
+}`
+          },
+          {
+            id: "TryDeductBet",
+            name: "TryDeductBet()",
+            signature: "public bool TryDeductBet()",
+            kind: "Public Method",
+            lines: "L50â€“L58",
+            summary: "Atomically checks affordability, subtracts CurrentBet from Credits, and notifies listeners.",
+            steps: [
+              "Calls CanAffordBet(); returns false immediately if balance is too low.",
+              "Subtracts CurrentBet, invokes OnCreditsChanged?.Invoke(Credits), and returns true."
+            ],
+            triggeredBy: [
+              { script: "SlotMachineController", fn: "TrySpin", label: "SlotMachineController.TrySpin" }
+            ],
+            calls: [
+              { script: "PlayerWallet", fn: "CanAffordBet", label: "CanAffordBet" },
+              { script: "SlotUIManager", fn: "HandleCreditsChanged", label: "OnCreditsChanged" }
+            ],
+            code: `public bool TryDeductBet()
+{
+    if (!CanAffordBet())
+        return false;
+
+    Credits -= CurrentBet;
+    OnCreditsChanged?.Invoke(Credits);
+    return true;
+}`
+          },
+          {
+            id: "AddCredits",
+            name: "AddCredits(int)",
+            signature: "public void AddCredits(int amount)",
+            kind: "Public Method",
+            lines: "L63â€“L70",
+            summary: "Credits positive payouts to the balance and notifies the HUD.",
+            steps: [
+              "Ignores non-positive amounts (amount <= 0).",
+              "Adds amount to Credits and fires OnCreditsChanged."
+            ],
+            triggeredBy: [
+              { script: "SlotMachineController", fn: "HandleReelStopped", label: "SlotMachineController.HandleReelStopped" }
+            ],
+            calls: [
+              { script: "SlotUIManager", fn: "HandleCreditsChanged", label: "OnCreditsChanged" }
+            ],
+            code: `public void AddCredits(int amount)
+{
+    if (amount <= 0)
+        return;
+
+    Credits += amount;
+    OnCreditsChanged?.Invoke(Credits);
+}`
+          },
+          {
+            id: "StepBet",
+            name: "IncreaseBet() / DecreaseBet()",
+            signature: "public void IncreaseBet() / public void DecreaseBet()",
+            kind: "Public Method",
+            lines: "L75â€“L86",
+            summary: "Steps CurrentBet up or down by betStep (5) while respecting [minBet, maxBet].",
+            steps: [
+              "IncreaseBet passes CurrentBet + betStep to SetBet.",
+              "DecreaseBet passes CurrentBet - betStep to SetBet."
+            ],
+            triggeredBy: [
+              { script: "SlotUIManager", fn: "ButtonHandlers", label: "SlotUIManager.OnBetUp/DownClicked" }
+            ],
+            calls: [
+              { script: "PlayerWallet", fn: "SetBet", label: "SetBet" }
+            ],
+            code: `public void IncreaseBet()
+{
+    SetBet(CurrentBet + betStep);
+}
+
+public void DecreaseBet()
+{
+    SetBet(CurrentBet - betStep);
+}`
+          },
+          {
+            id: "RefillToStartingCredits",
+            name: "RefillToStartingCredits()",
+            signature: "public void RefillToStartingCredits()",
+            kind: "Public Method",
+            lines: "L91â€“L95",
+            summary: "Restores Credits back to startingCredits (500) when the player confirms the refill popup.",
+            steps: [
+              "Resets Credits = startingCredits and fires OnCreditsChanged so Spin & Bet buttons re-enable."
+            ],
+            triggeredBy: [
+              { script: "SlotUIManager", fn: "ButtonHandlers", label: "SlotUIManager.OnPopupYesClicked" }
+            ],
+            calls: [
+              { script: "SlotUIManager", fn: "HandleCreditsChanged", label: "OnCreditsChanged" }
+            ],
+            code: `public void RefillToStartingCredits()
+{
+    Credits = startingCredits;
+    OnCreditsChanged?.Invoke(Credits);
+}`
+          },
+          {
+            id: "SetBet",
+            name: "SetBet(int)",
+            signature: "private void SetBet(int newBet)",
+            kind: "Private Helper",
+            lines: "L97â€“L105",
+            summary: "Clamps the candidate bet into [minBet, maxBet] and emits OnBetChanged only if the value actually changed.",
+            steps: [
+              "Computes clamped = Mathf.Clamp(newBet, minBet, maxBet).",
+              "Early-returns if clamped == CurrentBet to prevent redundant UI updates.",
+              "Saves CurrentBet = clamped and invokes OnBetChanged."
+            ],
+            triggeredBy: [
+              { script: "PlayerWallet", fn: "StepBet", label: "IncreaseBet / DecreaseBet" }
+            ],
+            calls: [
+              { script: "SlotUIManager", fn: "HandleBetChanged", label: "OnBetChanged" }
+            ],
+            code: `private void SetBet(int newBet)
+{
+    int clamped = Mathf.Clamp(newBet, minBet, maxBet);
+    if (clamped == CurrentBet)
+        return;
+
+    CurrentBet = clamped;
+    OnBetChanged?.Invoke(CurrentBet);
+}`
+          }
+        ]
+      },
+      {
+        id: "ReelController",
+        file: "ReelController.cs",
+        layer: "Animation View",
+        role: "Animates a single masked 5-slot reel strip with seamless conveyor scrolling, ease-out landing, and bounce settle.",
+        items: [
+          {
+            id: "ReelProperties",
+            name: "Properties, Event & CenterIndex",
+            signature: "IsSpinning, CurrentCenterSymbol, OnReelStopped, CenterIndex",
+            kind: "Event / Property",
+            lines: "L34â€“L42",
+            summary: "Tracks whether this reel is mid-spin, exposes its landed symbol, and emits OnReelStopped when settled.",
+            steps: [
+              "CenterIndex => symbolSlots.Length / 2 evaluates to index 2 for a 5-slot reel strip.",
+              "OnReelStopped passes (this, targetSymbol) so SlotMachineController knows each reel has locked in."
+            ],
+            triggeredBy: [],
+            calls: [
+              { script: "SlotMachineController", fn: "HandleReelStopped", label: "SlotMachineController.HandleReelStopped" }
+            ],
+            code: `public bool IsSpinning { get; private set; }
+public SymbolData CurrentCenterSymbol { get; private set; }
+
+public event Action<ReelController, SymbolData> OnReelStopped;
+
+private int CenterIndex => symbolSlots.Length / 2;`
+          },
+          {
+            id: "Initialize",
+            name: "Initialize(SymbolData[])",
+            signature: "public void Initialize(SymbolData[] symbolPool)",
+            kind: "Public Method",
+            lines: "L47â€“L67",
+            summary: "Validates the 5-slot UI setup, populates random initial symbols, and snaps slots to resting Y positions.",
+            steps: [
+              "Ensures symbolPool is non-empty and symbolSlots has an odd length >= 3 (5 in Reel.prefab).",
+              "Fills _slotData and each Image.sprite using GetRandomVisualSymbol().",
+              "Records CurrentCenterSymbol and calls ApplySlotPositions(0f)."
+            ],
+            triggeredBy: [
+              { script: "SlotMachineController", fn: "Awake", label: "SlotMachineController.Awake" }
+            ],
+            calls: [
+              { script: "ReelController", fn: "GetRandomVisualSymbol", label: "GetRandomVisualSymbol" },
+              { script: "ReelController", fn: "ApplySlotPositions", label: "ApplySlotPositions" }
+            ],
+            code: `public void Initialize(SymbolData[] symbolPool)
+{
+    if (symbolPool == null || symbolPool.Length == 0)
+        throw new ArgumentException("Symbol pool cannot be null or empty.", nameof(symbolPool));
+
+    if (symbolSlots == null || symbolSlots.Length < 3 || symbolSlots.Length % 2 == 0)
+        throw new InvalidOperationException($"{name}: symbolSlots must contain an odd count >= 3");
+
+    _symbolPool = symbolPool;
+    _slotData = new SymbolData[symbolSlots.Length];
+
+    for (int i = 0; i < symbolSlots.Length; i++)
+    {
+        SymbolData randomSymbol = GetRandomVisualSymbol();
+        _slotData[i] = randomSymbol;
+        symbolSlots[i].sprite = randomSymbol.symbolSprite;
+    }
+
+    CurrentCenterSymbol = _slotData[CenterIndex];
+    ApplySlotPositions(0f);
+}`
+          },
+          {
+            id: "StartSpin",
+            name: "StartSpin(...)",
+            signature: "public void StartSpin(SymbolData targetSymbol, float spinDuration)",
+            kind: "Public Method",
+            lines: "L72â€“L84",
+            summary: "Validates the target symbol, stops any prior coroutine, and starts SpinRoutine for the requested duration.",
+            steps: [
+              "Checks targetSymbol and _symbolPool validity.",
+              "Stops _spinRoutine if still running, then launches SpinRoutine(targetSymbol, Mathf.Max(0.2f, spinDuration))."
+            ],
+            triggeredBy: [
+              { script: "SlotMachineController", fn: "TrySpin", label: "SlotMachineController.TrySpin" }
+            ],
+            calls: [
+              { script: "ReelController", fn: "SpinRoutine", label: "SpinRoutine" }
+            ],
+            code: `public void StartSpin(SymbolData targetSymbol, float spinDuration)
+{
+    if (targetSymbol == null)
+        throw new ArgumentNullException(nameof(targetSymbol));
+
+    if (_symbolPool == null || _symbolPool.Length == 0)
+        throw new InvalidOperationException($"{name}: ReelController must be initialized before spinning.");
+
+    if (_spinRoutine != null)
+        StopCoroutine(_spinRoutine);
+
+    _spinRoutine = StartCoroutine(SpinRoutine(targetSymbol, Mathf.Max(0.2f, spinDuration)));
+}`
+          },
+          {
+            id: "SpinRoutine",
+            name: "SpinRoutine(...)",
+            signature: "private IEnumerator SpinRoutine(SymbolData targetSymbol, float spinDuration)",
+            kind: "Private Coroutine",
+            lines: "L86â€“L175",
+            summary: "3-phase animation coroutine: high-speed filler spin â†’ cubic ease-out onto targetSymbol â†’ overshoot bounce â†’ OnReelStopped.",
+            steps: [
+              "Phase 1: Advances stepOffset at spinSpeed (1600 px/s) for spinDuration, wrapping every symbolSpacing (110 px) via ShiftSlotsDown.",
+              "Phase 2: Computes shiftsRemaining = CenterIndex + 1 (3 shifts for 5 slots) so targetSymbol enters slot 0 and eases into slot 2 using cubic ease-out 1 - (1 - t)^3.",
+              "Phase 3: Runs a quick ping-pong bounce down by bounceOvershoot (12 px) and back to 0, snaps ApplySlotPositions(0f), and invokes OnReelStopped."
+            ],
+            triggeredBy: [
+              { script: "ReelController", fn: "StartSpin", label: "StartSpin" }
+            ],
+            calls: [
+              { script: "ReelController", fn: "ShiftSlotsDown", label: "ShiftSlotsDown" },
+              { script: "ReelController", fn: "ApplySlotPositions", label: "ApplySlotPositions" },
+              { script: "SlotMachineController", fn: "HandleReelStopped", label: "OnReelStopped" }
+            ],
+            code: `// Phase 1: Continuous high-speed spin
+while (elapsed < spinDuration)
+{
+    elapsed += Time.deltaTime;
+    stepOffset += spinSpeed * Time.deltaTime;
+    while (stepOffset >= symbolSpacing)
+    {
+        stepOffset -= symbolSpacing;
+        ShiftSlotsDown(GetRandomVisualSymbol());
+    }
+    ApplySlotPositions(stepOffset);
+    yield return null;
+}
+
+// Phase 2: Cubic ease-out landing across CenterIndex + 1 shifts
+int shiftsRemaining = CenterIndex + 1;
+float totalRemainingDistance = (shiftsRemaining * symbolSpacing) - stepOffset;
+...
+float eased = 1f - Mathf.Pow(1f - t, 3f);
+...
+// Phase 3: Overshoot bounce & notify
+ApplySlotPositions(0f);
+CurrentCenterSymbol = targetSymbol;
+IsSpinning = false;
+_spinRoutine = null;
+OnReelStopped?.Invoke(this, targetSymbol);`
+          },
+          {
+            id: "ShiftSlotsDown",
+            name: "ShiftSlotsDown(SymbolData)",
+            signature: "private void ShiftSlotsDown(SymbolData newTopSymbol)",
+            kind: "Private Helper",
+            lines: "L177â€“L187",
+            summary: "Shifts all slot symbols down by one index and inserts newTopSymbol at slot 0.",
+            steps: [
+              "Copies _slotData[i - 1] â†’ _slotData[i] from bottom to index 1 and updates Image.sprite.",
+              "Assigns newTopSymbol to _slotData[0] and symbolSlots[0].sprite."
+            ],
+            triggeredBy: [
+              { script: "ReelController", fn: "SpinRoutine", label: "SpinRoutine" }
+            ],
+            calls: [],
+            code: `private void ShiftSlotsDown(SymbolData newTopSymbol)
+{
+    for (int i = _slotData.Length - 1; i > 0; i--)
+    {
+        _slotData[i] = _slotData[i - 1];
+        symbolSlots[i].sprite = _slotData[i].symbolSprite;
+    }
+
+    _slotData[0] = newTopSymbol;
+    symbolSlots[0].sprite = newTopSymbol.symbolSprite;
+}`
+          },
+          {
+            id: "ApplySlotPositions",
+            name: "ApplySlotPositions(float)",
+            signature: "private void ApplySlotPositions(float stepOffset)",
+            kind: "Private Helper",
+            lines: "L189â€“L199",
+            summary: "Sets every slot's RectTransform.anchoredPosition.y deterministically from stepOffset so floating-point drift never occurs.",
+            steps: [
+              "For each slot i, computes y = (CenterIndex - i) * symbolSpacing - stepOffset.",
+              "At stepOffset = 0 on a 5-slot reel, slots rest cleanly at +220, +110, 0, -110, -220."
+            ],
+            triggeredBy: [
+              { script: "ReelController", fn: "Initialize", label: "Initialize" },
+              { script: "ReelController", fn: "SpinRoutine", label: "SpinRoutine" }
+            ],
+            calls: [],
+            code: `private void ApplySlotPositions(float stepOffset)
+{
+    int center = CenterIndex;
+    for (int i = 0; i < symbolSlots.Length; i++)
+    {
+        RectTransform rt = symbolSlots[i].rectTransform;
+        Vector2 pos = rt.anchoredPosition;
+        pos.y = (center - i) * symbolSpacing - stepOffset;
+        rt.anchoredPosition = pos;
+    }
+}`
+          },
+          {
+            id: "GetRandomVisualSymbol",
+            name: "GetRandomVisualSymbol()",
+            signature: "private SymbolData GetRandomVisualSymbol()",
+            kind: "Private Helper",
+            lines: "L201â€“L204",
+            summary: "Picks a random symbol sprite from _symbolPool purely for visual blur during spinning.",
+            steps: [
+              "Uses UnityEngine.Random.Range(0, _symbolPool.Length) for cosmetic filler symbols onlyâ€”final results always come from SlotRNG."
+            ],
+            triggeredBy: [
+              { script: "ReelController", fn: "Initialize", label: "Initialize" },
+              { script: "ReelController", fn: "SpinRoutine", label: "SpinRoutine" }
+            ],
+            calls: [],
+            code: `private SymbolData GetRandomVisualSymbol()
+{
+    return _symbolPool[UnityEngine.Random.Range(0, _symbolPool.Length)];
+}`
+          }
+        ]
+      },
+      {
+        id: "SlotMachineController",
+        file: "SlotMachineController.cs",
+        layer: "Game Orchestrator",
+        role: "Coordinates spin lifecycle: bet deduction, RNG outcome generation, staggered reel spins, payout evaluation, and SFX.",
+        items: [
+          {
+            id: "MachineEvents",
+            name: "Properties & Events",
+            signature: "IsSpinning, Symbols, OnSpinStarted, OnSpinCompleted, OnInsufficientCredits",
+            kind: "Event / Property",
+            lines: "L42â€“L47",
+            summary: "Exposes spin state, configured symbols (for the Paytable), and spin lifecycle events for UI listeners.",
+            steps: [
+              "IsSpinning prevents overlapping spins and locks UI controls.",
+              "OnSpinStarted, OnSpinCompleted, and OnInsufficientCredits decouple SlotUIManager from core game rules."
+            ],
+            triggeredBy: [],
+            calls: [
+              { script: "SlotUIManager", fn: "HandleSpinStarted", label: "SlotUIManager.HandleSpinStarted" },
+              { script: "SlotUIManager", fn: "HandleSpinCompleted", label: "SlotUIManager.HandleSpinCompleted" },
+              { script: "SlotUIManager", fn: "HandleInsufficientCredits", label: "SlotUIManager.HandleInsufficientCredits" }
+            ],
+            code: `public bool IsSpinning { get; private set; }
+public SymbolData[] Symbols => symbols;
+
+public event Action OnSpinStarted;
+public event Action<SymbolData[], PayoutResult> OnSpinCompleted;
+public event Action OnInsufficientCredits;`
+          },
+          {
+            id: "Awake",
+            name: "Awake()",
+            signature: "private void Awake()",
+            kind: "Unity Lifecycle",
+            lines: "L49â€“L62",
+            summary: "Validates Inspector references, constructs SlotRNG and PayoutEvaluator, and initializes all 3 ReelControllers.",
+            steps: [
+              "Throws early if wallet or reels references are missing.",
+              "Instantiates _rng = new SlotRNG(symbols) and _evaluator = new PayoutEvaluator().",
+              "Loops through reels and calls reels[i].Initialize(symbols)."
+            ],
+            triggeredBy: [],
+            calls: [
+              { script: "SlotRNG", fn: "Constructor", label: "new SlotRNG" },
+              { script: "ReelController", fn: "Initialize", label: "ReelController.Initialize" }
+            ],
+            code: `private void Awake()
+{
+    if (wallet == null)
+        throw new InvalidOperationException($"{name}: PlayerWallet reference is missing.");
+
+    if (reels == null || reels.Length == 0)
+        throw new InvalidOperationException($"{name}: Assign at least one ReelController.");
+
+    _rng = new SlotRNG(symbols);
+    _evaluator = new PayoutEvaluator();
+
+    for (int i = 0; i < reels.Length; i++)
+        reels[i].Initialize(symbols);
+}`
+          },
+          {
+            id: "OnEnableDisable",
+            name: "OnEnable() / OnDisable()",
+            signature: "private void OnEnable() / private void OnDisable()",
+            kind: "Unity Lifecycle",
+            lines: "L64â€“L82",
+            summary: "Subscribes and unsubscribes HandleReelStopped on every reel's OnReelStopped event.",
+            steps: [
+              "OnEnable attaches HandleReelStopped to each reel in reels[].",
+              "OnDisable detaches listeners cleanly to avoid memory leaks or stale callbacks."
+            ],
+            triggeredBy: [],
+            calls: [
+              { script: "SlotMachineController", fn: "HandleReelStopped", label: "HandleReelStopped" }
+            ],
+            code: `private void OnEnable()
+{
+    if (reels == null) return;
+    for (int i = 0; i < reels.Length; i++)
+    {
+        if (reels[i] != null)
+            reels[i].OnReelStopped += HandleReelStopped;
+    }
+}`
+          },
+          {
+            id: "TrySpin",
+            name: "TrySpin()",
+            signature: "public bool TrySpin()",
+            kind: "Public Method",
+            lines: "L87â€“L115",
+            summary: "Starts a new spin: blocks double-spins, deducts bet, rolls RNG targets, plays spin SFX, and starts staggered reels.",
+            steps: [
+              "Returns false immediately if IsSpinning is already true.",
+              "Snapshots wallet.CurrentBet and calls wallet.TryDeductBet(); if false, emits OnInsufficientCredits and aborts.",
+              "Rolls _pendingTargets = _rng.RollReels(reels.Length), plays spinSfx, and invokes OnSpinStarted.",
+              "Starts each reel with staggered duration: 1.0s, 1.4s, 1.8s (baseSpinDuration + i * reelStopStagger)."
+            ],
+            triggeredBy: [
+              { script: "SlotUIManager", fn: "ButtonHandlers", label: "SlotUIManager.OnSpinClicked" }
+            ],
+            calls: [
+              { script: "PlayerWallet", fn: "TryDeductBet", label: "PlayerWallet.TryDeductBet" },
+              { script: "SlotRNG", fn: "RollReels", label: "SlotRNG.RollReels" },
+              { script: "ReelController", fn: "StartSpin", label: "ReelController.StartSpin" },
+              { script: "SlotUIManager", fn: "HandleSpinStarted", label: "OnSpinStarted" }
+            ],
+            code: `public bool TrySpin()
+{
+    if (IsSpinning)
+        return false;
+
+    int betSnapshot = wallet.CurrentBet;
+    if (!wallet.TryDeductBet())
+    {
+        OnInsufficientCredits?.Invoke();
+        return false;
+    }
+
+    IsSpinning = true;
+    _activeBet = betSnapshot;
+    _stoppedReelsCount = 0;
+    _pendingTargets = _rng.RollReels(reels.Length);
+
+    PlayClip(spinSfx);
+    OnSpinStarted?.Invoke();
+
+    for (int i = 0; i < reels.Length; i++)
+    {
+        float duration = baseSpinDuration + (i * reelStopStagger);
+        reels[i].StartSpin(_pendingTargets[i], duration);
+    }
+
+    return true;
+}`
+          },
+          {
+            id: "HandleReelStopped",
+            name: "HandleReelStopped(...)",
+            signature: "private void HandleReelStopped(ReelController reel, SymbolData landedSymbol)",
+            kind: "Event Handler",
+            lines: "L117â€“L134",
+            summary: "Counts stopped reels, plays lock-in SFX, and once all reels finish, evaluates payout and notifies UI.",
+            steps: [
+              "Plays reelStopSfx and increments _stoppedReelsCount on each reel stop.",
+              "Returns early until _stoppedReelsCount == reels.Length.",
+              "Calls _evaluator.Evaluate(_pendingTargets, _activeBet).",
+              "If PayoutAmount > 0, credits wallet via AddCredits and plays jackpotSfx or winSfx; sets IsSpinning = false and invokes OnSpinCompleted."
+            ],
+            triggeredBy: [
+              { script: "ReelController", fn: "SpinRoutine", label: "ReelController.OnReelStopped" }
+            ],
+            calls: [
+              { script: "PayoutEvaluator", fn: "Evaluate", label: "PayoutEvaluator.Evaluate" },
+              { script: "PlayerWallet", fn: "AddCredits", label: "PlayerWallet.AddCredits" },
+              { script: "SlotMachineController", fn: "PlayClip", label: "PlayClip" },
+              { script: "SlotUIManager", fn: "HandleSpinCompleted", label: "OnSpinCompleted" }
+            ],
+            code: `private void HandleReelStopped(ReelController reel, SymbolData landedSymbol)
+{
+    PlayClip(reelStopSfx);
+    _stoppedReelsCount++;
+
+    if (_stoppedReelsCount < reels.Length)
+        return;
+
+    PayoutResult result = _evaluator.Evaluate(_pendingTargets, _activeBet);
+    if (result.PayoutAmount > 0)
+    {
+        wallet.AddCredits(result.PayoutAmount);
+        PlayClip(result.IsJackpot ? jackpotSfx : winSfx);
+    }
+
+    IsSpinning = false;
+    OnSpinCompleted?.Invoke(_pendingTargets, result);
+}`
+          },
+          {
+            id: "PlayClip",
+            name: "PlayClip(AudioClip)",
+            signature: "private void PlayClip(AudioClip clip)",
+            kind: "Private Helper",
+            lines: "L136â€“L140",
+            summary: "Null-safe helper that triggers one-shot SFX via audioSource.",
+            steps: [
+              "Checks both audioSource and clip are assigned before calling PlayOneShot."
+            ],
+            triggeredBy: [
+              { script: "SlotMachineController", fn: "TrySpin", label: "TrySpin" },
+              { script: "SlotMachineController", fn: "HandleReelStopped", label: "HandleReelStopped" }
+            ],
+            calls: [],
+            code: `private void PlayClip(AudioClip clip)
+{
+    if (audioSource != null && clip != null)
+        audioSource.PlayOneShot(clip);
+}`
+          }
+        ]
+      },
+      {
+        id: "SlotUIManager",
+        file: "SlotUIManager.cs",
+        layer: "UI & Audio Presentation",
+        role: "Subscribes to wallet & machine events to drive Main Menu, HUD labels, buttons, lever sprite, popups, BGM, and click SFX.",
+        items: [
+          {
+            id: "UILifecycle",
+            name: "Awake() & Start()",
+            signature: "private void Awake() / private void Start()",
+            kind: "Unity Lifecycle",
+            lines: "L60â€“L73, L133â€“L144",
+            summary: "Sets initial Main Menu state, hides PopupPanel, and syncs initial HUD labels, lever, sound label, and buttons.",
+            steps: [
+              "Awake hides popupPanel, sets statusText to READY TO SPIN, and shows mainMenuPanel while hiding gameplayPanel.",
+              "Start pushes initial Credits and CurrentBet into labels, resets lever to up sprite, updates SOUND: ON/OFF, and refreshes button interactability."
+            ],
+            triggeredBy: [],
+            calls: [
+              { script: "SlotUIManager", fn: "RefreshInteractableState", label: "RefreshInteractableState" },
+              { script: "SlotUIManager", fn: "SetLeverVisual", label: "SetLeverVisual" }
+            ],
+            code: `private void Awake()
+{
+    if (popupPanel != null) popupPanel.SetActive(false);
+    if (statusText != null) statusText.text = "READY TO SPIN";
+    if (mainMenuPanel != null && gameplayPanel != null)
+    {
+        mainMenuPanel.SetActive(true);
+        gameplayPanel.SetActive(false);
+    }
+}`
+          },
+          {
+            id: "UIOnEnableDisable",
+            name: "OnEnable() & OnDisable()",
+            signature: "private void OnEnable() / private void OnDisable()",
+            kind: "Unity Lifecycle",
+            lines: "L75â€“L131",
+            summary: "Wires and unwires all C# events (PlayerWallet, SlotMachineController) and all UI Button onClick listeners.",
+            steps: [
+              "Subscribes to OnCreditsChanged, OnBetChanged, OnSpinStarted, OnSpinCompleted, and OnInsufficientCredits.",
+              "Registers listeners for Spin, Lever, BetUp (+5), BetDown (-5), Info/Paytable, Play, MenuPaytable, BackToMenu, SoundToggle, PopupYes, PopupNo, and PopupClose.",
+              "Removes every listener symmetrically in OnDisable."
+            ],
+            triggeredBy: [],
+            calls: [
+              { script: "SlotUIManager", fn: "ButtonHandlers", label: "Button Click Handlers" },
+              { script: "SlotUIManager", fn: "HandleSpinCompleted", label: "Spin Event Handlers" }
+            ],
+            code: `if (wallet != null)
+{
+    wallet.OnCreditsChanged += HandleCreditsChanged;
+    wallet.OnBetChanged += HandleBetChanged;
+}
+if (slotMachine != null)
+{
+    slotMachine.OnSpinStarted += HandleSpinStarted;
+    slotMachine.OnSpinCompleted += HandleSpinCompleted;
+    slotMachine.OnInsufficientCredits += HandleInsufficientCredits;
+}
+if (spinButton != null) spinButton.onClick.AddListener(OnSpinClicked);
+if (leverButton != null) leverButton.onClick.AddListener(OnSpinClicked);
+if (betUpButton != null) betUpButton.onClick.AddListener(OnBetUpClicked);
+if (betDownButton != null) betDownButton.onClick.AddListener(OnBetDownClicked);
+...`
+          },
+          {
+            id: "ButtonHandlers",
+            name: "Button Click Handlers",
+            signature: "OnSpinClicked, OnBetUp/DownClicked, OnPlayClicked, OnBackToMenuClicked, OnSoundToggleClicked, OnPaytableClicked, OnPopupYes/DismissClicked",
+            kind: "UI Handlers",
+            lines: "L146â€“L207, L311â€“L322",
+            summary: "Routes every user click to play click SFX, switch menus, toggle audio, adjust bets, open popups, or trigger a spin.",
+            steps: [
+              "OnSpinClicked plays click SFX and calls slotMachine.TrySpin().",
+              "OnBetUpClicked / OnBetDownClicked play click SFX and call wallet.IncreaseBet() / DecreaseBet() when idle.",
+              "OnPlayClicked plays click SFX, ensures bgmAudioSource.Play() starts (unlocking WebGL browser audio), and swaps MainMenuPanel â†’ GameplayPanel.",
+              "OnBackToMenuClicked blocks during active spins, closes popups, and returns to MainMenuPanel.",
+              "OnSoundToggleClicked flips AudioListener.volume between 0 and 1 and updates SOUND: ON/OFF.",
+              "OnPopupYesClicked refills credits via wallet.RefillToStartingCredits() when in refill mode and closes the popup."
+            ],
+            triggeredBy: [
+              { script: "SlotUIManager", fn: "UIOnEnableDisable", label: "Button.onClick" }
+            ],
+            calls: [
+              { script: "SlotMachineController", fn: "TrySpin", label: "SlotMachineController.TrySpin" },
+              { script: "PlayerWallet", fn: "StepBet", label: "PlayerWallet.Increase/DecreaseBet" },
+              { script: "PlayerWallet", fn: "RefillToStartingCredits", label: "PlayerWallet.RefillToStartingCredits" },
+              { script: "SlotUIManager", fn: "AudioHelpers", label: "PlayButtonClick" }
+            ],
+            code: `private void OnPlayClicked()
+{
+    PlayButtonClick();
+    if (bgmAudioSource != null && !bgmAudioSource.isPlaying)
+        bgmAudioSource.Play();
+
+    if (mainMenuPanel != null) mainMenuPanel.SetActive(false);
+    if (gameplayPanel != null) gameplayPanel.SetActive(true);
+}
+
+private void OnSoundToggleClicked()
+{
+    _isSoundMuted = !_isSoundMuted;
+    AudioListener.volume = _isSoundMuted ? 0f : 1f;
+    UpdateSoundToggleLabel();
+    if (!_isSoundMuted)
+        PlayButtonClick();
+}`
+          },
+          {
+            id: "HandleCreditsChanged",
+            name: "HandleCreditsChanged & HandleBetChanged",
+            signature: "private void HandleCreditsChanged(int) / HandleBetChanged(int)",
+            kind: "Event Handler",
+            lines: "L221â€“L235",
+            summary: "Updates CREDITS and BET HUD labels whenever PlayerWallet broadcasts a balance or bet change.",
+            steps: [
+              "Formats CREDITS: {credits} or BET: {bet} onto TMP_Text.",
+              "Calls RefreshInteractableState() so Bet- / Bet+ disable automatically at MinBet / MaxBet."
+            ],
+            triggeredBy: [
+              { script: "PlayerWallet", fn: "TryDeductBet", label: "PlayerWallet.OnCreditsChanged" },
+              { script: "PlayerWallet", fn: "SetBet", label: "PlayerWallet.OnBetChanged" }
+            ],
+            calls: [
+              { script: "SlotUIManager", fn: "RefreshInteractableState", label: "RefreshInteractableState" }
+            ],
+            code: `private void HandleCreditsChanged(int credits)
+{
+    if (creditsText != null)
+        creditsText.text = $"CREDITS: {credits}";
+    RefreshInteractableState();
+}
+
+private void HandleBetChanged(int bet)
+{
+    if (betText != null)
+        betText.text = $"BET: {bet}";
+    RefreshInteractableState();
+}`
+          },
+          {
+            id: "HandleSpinStarted",
+            name: "HandleSpinStarted()",
+            signature: "private void HandleSpinStarted()",
+            kind: "Event Handler",
+            lines: "L237â€“L246",
+            summary: "Closes any open popup, sets status text to SPINNING..., animates the lever pull, and locks controls.",
+            steps: [
+              "Calls ClosePopup() and sets statusText.text = \"SPINNING...\".",
+              "Calls TriggerLeverPull() to swap the lever down for 0.25s.",
+              "Calls RefreshInteractableState() to disable Spin, Lever, Bet+/-, Paytable, and Menu during the spin."
+            ],
+            triggeredBy: [
+              { script: "SlotMachineController", fn: "TrySpin", label: "SlotMachineController.OnSpinStarted" }
+            ],
+            calls: [
+              { script: "SlotUIManager", fn: "LeverHelpers", label: "TriggerLeverPull" },
+              { script: "SlotUIManager", fn: "RefreshInteractableState", label: "RefreshInteractableState" }
+            ],
+            code: `private void HandleSpinStarted()
+{
+    ClosePopup();
+    if (statusText != null)
+        statusText.text = "SPINNING...";
+    TriggerLeverPull();
+    RefreshInteractableState();
+}`
+          },
+          {
+            id: "HandleSpinCompleted",
+            name: "HandleSpinCompleted & HandleInsufficientCredits",
+            signature: "HandleSpinCompleted(SymbolData[], PayoutResult) / HandleInsufficientCredits()",
+            kind: "Event Handler",
+            lines: "L248â€“L266",
+            summary: "Displays the win/loss message, unlocks controls, and prompts for credit refill if balance drops below MinBet.",
+            steps: [
+              "Updates statusText.text with result.Message (WIN!, JACKPOT!, or Try Again!).",
+              "Re-enables controls via RefreshInteractableState().",
+              "If wallet.Credits < wallet.MinBet (or OnInsufficientCredits fires), opens ShowRefillPopup()."
+            ],
+            triggeredBy: [
+              { script: "SlotMachineController", fn: "HandleReelStopped", label: "SlotMachineController.OnSpinCompleted" },
+              { script: "SlotMachineController", fn: "TrySpin", label: "SlotMachineController.OnInsufficientCredits" }
+            ],
+            calls: [
+              { script: "SlotUIManager", fn: "PopupHelpers", label: "ShowRefillPopup" },
+              { script: "SlotUIManager", fn: "RefreshInteractableState", label: "RefreshInteractableState" }
+            ],
+            code: `private void HandleSpinCompleted(SymbolData[] results, PayoutResult result)
+{
+    if (statusText != null)
+        statusText.text = result.Message;
+
+    RefreshInteractableState();
+
+    // Offer a quick credit refill when the player can no longer cover the minimum bet.
+    if (wallet != null && wallet.Credits < wallet.MinBet)
+        ShowRefillPopup();
+}`
+          },
+          {
+            id: "PopupHelpers",
+            name: "ShowRefillPopup, ShowPaytablePopup & ClosePopup",
+            signature: "ShowRefillPopup() / ShowPaytablePopup() / BuildPaytableSummary() / ClosePopup()",
+            kind: "Private Helper",
+            lines: "L268â€“L309, L324â€“L328",
+            summary: "Reuses a single PopupPanel for both Out-of-Credits Refill (Yes/No) and dynamic Paytable display.",
+            steps: [
+              "ShowRefillPopup enables Yes/No buttons and sets _isRefillPrompt = true.",
+              "ShowPaytablePopup hides Yes button, calls BuildPaytableSummary() to read multipliers live from SlotMachineController.Symbols, and opens PopupPanel.",
+              "ClosePopup hides popupPanel."
+            ],
+            triggeredBy: [
+              { script: "SlotUIManager", fn: "HandleSpinCompleted", label: "HandleSpinCompleted" },
+              { script: "SlotUIManager", fn: "ButtonHandlers", label: "OnPaytableClicked" }
+            ],
+            calls: [
+              { script: "SlotMachineController", fn: "MachineEvents", label: "SlotMachineController.Symbols" }
+            ],
+            code: `private string BuildPaytableSummary()
+{
+    if (slotMachine == null || slotMachine.Symbols == null)
+        return "Match 3 symbols to win!";
+
+    System.Text.StringBuilder sb = new System.Text.StringBuilder();
+    sb.AppendLine("3x Match Multipliers:");
+    foreach (SymbolData s in slotMachine.Symbols)
+    {
+        if (s == null) continue;
+        string label = string.IsNullOrEmpty(s.symbolName) ? s.symbolType.ToString() : s.symbolName;
+        sb.AppendLine($"â€¢ {label}: {s.payoutMultiplier}x Bet");
+    }
+    return sb.ToString();
+}`
+          },
+          {
+            id: "RefreshInteractableState",
+            name: "RefreshInteractableState()",
+            signature: "private void RefreshInteractableState()",
+            kind: "Private Helper",
+            lines: "L330â€“L346",
+            summary: "Keeps UI button interactable states synchronized with IsSpinning and [MinBet, MaxBet] bounds.",
+            steps: [
+              "Disables Spin, Lever, Paytable, and Back-to-Menu while slotMachine.IsSpinning is true.",
+              "Disables Bet- when CurrentBet <= MinBet and Bet+ when CurrentBet >= MaxBet."
+            ],
+            triggeredBy: [
+              { script: "SlotUIManager", fn: "HandleCreditsChanged", label: "HandleCreditsChanged / BetChanged" },
+              { script: "SlotUIManager", fn: "HandleSpinStarted", label: "HandleSpinStarted / Completed" }
+            ],
+            calls: [],
+            code: `private void RefreshInteractableState()
+{
+    bool spinning = slotMachine != null && slotMachine.IsSpinning;
+
+    if (spinButton != null) spinButton.interactable = !spinning;
+    if (leverButton != null) leverButton.interactable = !spinning;
+    if (infoButton != null) infoButton.interactable = !spinning;
+    if (backToMenuButton != null) backToMenuButton.interactable = !spinning;
+
+    if (wallet != null)
+    {
+        if (betDownButton != null)
+            betDownButton.interactable = !spinning && wallet.CurrentBet > wallet.MinBet;
+        if (betUpButton != null)
+            betUpButton.interactable = !spinning && wallet.CurrentBet < wallet.MaxBet;
+    }
+}`
+          },
+          {
+            id: "LeverHelpers",
+            name: "TriggerLeverPull, LeverPullRoutine & SetLeverVisual",
+            signature: "TriggerLeverPull() / LeverPullRoutine() / SetLeverVisual(bool)",
+            kind: "Private Coroutine",
+            lines: "L348â€“L375",
+            summary: "Swaps leverImage between slot-machine2 (up) and slot-machine3 (down) for leverPullDuration seconds.",
+            steps: [
+              "TriggerLeverPull stops any active _leverRoutine and starts LeverPullRoutine.",
+              "LeverPullRoutine sets leverDownSprite, waits 0.25s, then restores leverUpSprite."
+            ],
+            triggeredBy: [
+              { script: "SlotUIManager", fn: "HandleSpinStarted", label: "HandleSpinStarted" }
+            ],
+            calls: [],
+            code: `private IEnumerator LeverPullRoutine()
+{
+    SetLeverVisual(true);
+    yield return new WaitForSeconds(leverPullDuration);
+    SetLeverVisual(false);
+    _leverRoutine = null;
+}`
+          },
+          {
+            id: "AudioHelpers",
+            name: "PlayButtonClick & UpdateSoundToggleLabel",
+            signature: "public void PlayButtonClick() / private void UpdateSoundToggleLabel()",
+            kind: "Public / Private",
+            lines: "L209â€“L219",
+            summary: "Plays sfx_button on button clicks when unmuted and keeps the Main Menu SOUND button label updated.",
+            steps: [
+              "PlayButtonClick plays buttonClickSfx via uiAudioSource unless _isSoundMuted is true.",
+              "UpdateSoundToggleLabel writes SOUND: ON or SOUND: OFF to soundToggleLabel."
+            ],
+            triggeredBy: [
+              { script: "SlotUIManager", fn: "ButtonHandlers", label: "All Button Handlers" }
+            ],
+            calls: [],
+            code: `public void PlayButtonClick()
+{
+    if (uiAudioSource != null && buttonClickSfx != null && !_isSoundMuted)
+        uiAudioSource.PlayOneShot(buttonClickSfx);
+}`
+          }
+        ]
+      }
+    ];
+
+    const SPIN_FLOW = [
+      { step: "1. Click Spin / Lever", script: "SlotUIManager", fn: "ButtonHandlers" },
+      { step: "2. Validate & Deduct Bet", script: "PlayerWallet", fn: "TryDeductBet" },
+      { step: "3. Roll Weighted RNG", script: "SlotRNG", fn: "RollReels" },
+      { step: "4. Launch Staggered Reels", script: "SlotMachineController", fn: "TrySpin" },
+      { step: "5. Animate & Bounce Land", script: "ReelController", fn: "SpinRoutine" },
+      { step: "6. Evaluate Payout", script: "PayoutEvaluator", fn: "Evaluate" },
+      { step: "7. Update HUD & Popup", script: "SlotUIManager", fn: "HandleSpinCompleted" }
+    ];
+
+    let activeScriptId = "SlotMachineController";
+    let activeFnId = "TrySpin";
+    let mobileStage = "scripts";
+
+    const scriptsListEl = document.getElementById("scriptsList");
+    const functionsListEl = document.getElementById("functionsList");
+    const spinFlowEl = document.getElementById("spinFlow");
+    const searchInputEl = document.getElementById("searchInput");
+    const searchBoxEl = document.getElementById("searchResultsBox");
+    const searchListEl = document.getElementById("searchResultsList");
+    const searchCountEl = document.getElementById("searchCount");
+    const clearSearchBtn = document.getElementById("clearSearchBtn");
+    const themeToggleBtn = document.getElementById("themeToggle");
+
+    const paneScripts = document.getElementById("paneScripts");
+    const paneFunctions = document.getElementById("paneFunctions");
+    const paneDetail = document.getElementById("paneDetail");
+    const mobileBackBtn = document.getElementById("mobileBackBtn");
+    const mobileCrumb = document.getElementById("mobileCrumb");
+
+    function badgeClass(kind) {
+      if (kind.includes("Event") || kind.includes("Handler")) return "badge-event";
+      if (kind.includes("Coroutine")) return "badge-coroutine";
+      if (kind.includes("Public") || kind.includes("Constructor")) return "badge-public";
+      return "badge-default";
+    }
+
+    function getActiveScript() {
+      return SCRIPTS.find(s => s.id === activeScriptId) || SCRIPTS[0];
+    }
+
+    function getActiveFn() {
+      const sc = getActiveScript();
+      return sc.items.find(f => f.id === activeFnId) || sc.items[0];
+    }
+
+    function selectLocation(scriptId, fnId, nextMobileStage = "detail") {
+      activeScriptId = scriptId;
+      const sc = getActiveScript();
+      activeFnId = fnId && sc.items.some(f => f.id === fnId) ? fnId : sc.items[0].id;
+      mobileStage = nextMobileStage;
+      renderAll();
+    }
+
+    function renderSpinFlow() {
+      spinFlowEl.innerHTML = "";
+      SPIN_FLOW.forEach((item, idx) => {
+        const isCurrent = item.script === activeScriptId && item.fn === activeFnId;
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "flow-btn" + (isCurrent ? " active" : "");
+        btn.textContent = item.step;
+        btn.addEventListener("click", () => selectLocation(item.script, item.fn, "detail"));
+        spinFlowEl.appendChild(btn);
+
+        if (idx < SPIN_FLOW.length - 1) {
+          const arrow = document.createElement("span");
+          arrow.className = "flow-arrow";
+          arrow.textContent = "→";
+          spinFlowEl.appendChild(arrow);
+        }
+      });
+    }
+
+    function renderScripts() {
+      scriptsListEl.innerHTML = "";
+      SCRIPTS.forEach(sc => {
+        const active = sc.id === activeScriptId;
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "item-btn" + (active ? " active-script" : "");
+        btn.innerHTML = `
+          <div class="item-row">
+            <span class="item-title truncate">${sc.file}</span>
+            <span style="font-size:12px;opacity:0.85;flex-shrink:0;">${sc.items.length}</span>
+          </div>
+          <div class="item-sub truncate">${sc.layer}</div>
+        `;
+        btn.addEventListener("click", () => selectLocation(sc.id, sc.items[0].id, "functions"));
+        scriptsListEl.appendChild(btn);
+      });
+    }
+
+    function renderFunctions() {
+      const sc = getActiveScript();
+      document.getElementById("selectedScriptTitle").textContent = sc.file;
+      document.getElementById("selectedScriptBadge").textContent = sc.layer;
+      document.getElementById("selectedScriptRole").textContent = sc.role;
+
+      functionsListEl.innerHTML = "";
+      sc.items.forEach(fn => {
+        const active = fn.id === activeFnId;
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "item-btn" + (active ? " active-fn" : "");
+        btn.innerHTML = `
+          <div class="item-row">
+            <span class="item-title truncate">${fn.name}</span>
+            <span class="mono" style="font-size:12px;color:var(--muted);flex-shrink:0;">${fn.lines}</span>
+          </div>
+          <div class="item-sub line-clamp-2">${fn.summary}</div>
+        `;
+        btn.addEventListener("click", () => selectLocation(sc.id, fn.id, "detail"));
+        functionsListEl.appendChild(btn);
+      });
+    }
+
+    function renderChips(container, links, emptyText) {
+      container.innerHTML = "";
+      if (!links || links.length === 0) {
+        const span = document.createElement("span");
+        span.style.cssText = "font-size:12px;color:var(--muted);";
+        span.textContent = emptyText;
+        container.appendChild(span);
+        return;
+      }
+      links.forEach(link => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "chip-btn";
+        btn.textContent = link.label;
+        btn.addEventListener("click", () => selectLocation(link.script, link.fn, "detail"));
+        container.appendChild(btn);
+      });
+    }
+
+    function renderDetail() {
+      const sc = getActiveScript();
+      const fn = getActiveFn();
+
+      document.getElementById("detailScriptName").textContent = `Assets/Scripts/${sc.file}`;
+      const badgeEl = document.getElementById("detailKindBadge");
+      badgeEl.textContent = fn.kind;
+      badgeEl.className = "kind-badge " + badgeClass(fn.kind);
+
+      document.getElementById("detailTitle").textContent = fn.signature;
+      document.getElementById("detailSummary").textContent = fn.summary;
+      document.getElementById("detailLineRange").textContent = fn.lines;
+      document.getElementById("detailCode").textContent = fn.code;
+
+      const stepsEl = document.getElementById("detailSteps");
+      stepsEl.innerHTML = "";
+      fn.steps.forEach(st => {
+        const li = document.createElement("li");
+        li.textContent = st;
+        stepsEl.appendChild(li);
+      });
+
+      renderChips(document.getElementById("detailTriggeredBy"), fn.triggeredBy, "Unity engine / Inspector");
+      renderChips(document.getElementById("detailCalls"), fn.calls, "Pure local computation");
+    }
+
+    function renderMobileVisibility() {
+      const isDesktop = window.innerWidth >= 768;
+      const sc = getActiveScript();
+      const fn = getActiveFn();
+
+      if (isDesktop) {
+        paneScripts.classList.remove("hidden");
+        paneFunctions.classList.remove("hidden");
+        paneDetail.classList.remove("hidden");
+        return;
+      }
+
+      paneScripts.classList.toggle("hidden", mobileStage !== "scripts");
+      paneFunctions.classList.toggle("hidden", mobileStage !== "functions");
+      paneDetail.classList.toggle("hidden", mobileStage !== "detail");
+
+      if (mobileStage === "scripts") {
+        mobileBackBtn.classList.add("hidden");
+        mobileCrumb.textContent = "Scripts (7)";
+      } else if (mobileStage === "functions") {
+        mobileBackBtn.classList.remove("hidden");
+        mobileCrumb.textContent = sc.file;
+      } else {
+        mobileBackBtn.classList.remove("hidden");
+        mobileCrumb.textContent = `${sc.file} → ${fn.name}`;
+      }
+    }
+
+    function renderSearch() {
+      const q = searchInputEl.value.trim().toLowerCase();
+      if (!q) {
+        searchBoxEl.classList.add("hidden");
+        return;
+      }
+
+      const matches = [];
+      SCRIPTS.forEach(sc => {
+        sc.items.forEach(fn => {
+          const hay = `${sc.file} ${sc.layer} ${fn.name} ${fn.signature} ${fn.summary}`.toLowerCase();
+          if (hay.includes(q)) matches.push({ sc, fn });
+        });
+      });
+
+      searchBoxEl.classList.remove("hidden");
+      searchCountEl.textContent = `${matches.length} match${matches.length === 1 ? "" : "es"} for "${searchInputEl.value.trim()}"`;
+      searchListEl.innerHTML = "";
+
+      if (matches.length === 0) {
+        const empty = document.createElement("div");
+        empty.style.cssText = "font-size:12px;color:var(--muted);";
+        empty.textContent = "No matching scripts or functions found.";
+        searchListEl.appendChild(empty);
+        return;
+      }
+
+      matches.forEach(({ sc, fn }) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "item-btn";
+        btn.innerHTML = `
+          <div class="item-title truncate">${sc.file} · ${fn.name}</div>
+          <div class="item-sub truncate">${fn.summary}</div>
+        `;
+        btn.addEventListener("click", () => selectLocation(sc.id, fn.id, "detail"));
+        searchListEl.appendChild(btn);
+      });
+    }
+
+    function renderAll() {
+      renderSpinFlow();
+      renderScripts();
+      renderFunctions();
+      renderDetail();
+      renderMobileVisibility();
+    }
+
+    mobileBackBtn.addEventListener("click", () => {
+      mobileStage = mobileStage === "detail" ? "functions" : "scripts";
+      renderMobileVisibility();
+    });
+
+    searchInputEl.addEventListener("input", renderSearch);
+    clearSearchBtn.addEventListener("click", () => {
+      searchInputEl.value = "";
+      renderSearch();
+    });
+
+    themeToggleBtn.addEventListener("click", () => {
+      const isLight = document.documentElement.getAttribute("data-theme") === "light";
+      if (isLight) {
+        document.documentElement.removeAttribute("data-theme");
+        themeToggleBtn.textContent = "Light Mode";
+      } else {
+        document.documentElement.setAttribute("data-theme", "light");
+        themeToggleBtn.textContent = "Dark Mode";
+      }
+    });
+
+    window.addEventListener("resize", renderMobileVisibility);
+    renderAll();
+  </script>
+</body>
+</html>

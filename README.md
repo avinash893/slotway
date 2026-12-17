@@ -4,6 +4,13 @@ A playable 3-reel 2D slot machine game built in **Unity 6 (6000.7.0f1)** with sm
 
 ---
 
+## Live Links (GitHub Pages)
+
+- **Playable WebGL Game:** https://avinash893.github.io/slotway/game/
+- **Interactive Script Explorer:** https://avinash893.github.io/slotway/
+
+---
+
 ## Game Overview
 
 - **Core Gameplay**: Place a bet (`5`–`100` credits in `±5` steps), pull the slot machine lever or click **SPIN**, and match all 3 reels on a symbol to win.
