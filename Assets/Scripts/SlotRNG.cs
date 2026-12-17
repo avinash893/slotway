@@ -48,7 +48,8 @@ public class SlotRNG
                 return symbol;
         }
 
-
+        // Fallback if weights were modified unexpectedly at runtime.
+        return _symbols[_symbols.Length - 1];
     }
 
     /// <summary>
