@@ -37,9 +37,25 @@ public class SlotUIManager : MonoBehaviour
     [SerializeField] private TMP_Text popupBodyText;
     [SerializeField] private Button popupYesButton;
     [SerializeField] private Button popupNoButton;
+    [SerializeField] private Button popupCloseButton;
+
+    [Header("Main Menu")]
+    [SerializeField] private GameObject mainMenuPanel;
+    [SerializeField] private GameObject gameplayPanel;
+    [SerializeField] private Button playButton;
+    [SerializeField] private Button menuPaytableButton;
+    [SerializeField] private Button backToMenuButton;
+    [SerializeField] private Button soundToggleButton;
+    [SerializeField] private TMP_Text soundToggleLabel;
+
+    [Header("UI Audio")]
+    [SerializeField] private AudioSource uiAudioSource;
+    [SerializeField] private AudioSource bgmAudioSource;
+    [SerializeField] private AudioClip buttonClickSfx;
 
     private Coroutine _leverRoutine;
     private bool _isRefillPrompt;
+    private bool _isSoundMuted;
 
     private void Awake()
     {
@@ -48,6 +64,12 @@ public class SlotUIManager : MonoBehaviour
 
         if (statusText != null)
             statusText.text = "READY TO SPIN";
+
+        if (mainMenuPanel != null && gameplayPanel != null)
+        {
+            mainMenuPanel.SetActive(true);
+            gameplayPanel.SetActive(false);
+        }
     }
 
     private void OnEnable()
@@ -69,9 +91,14 @@ public class SlotUIManager : MonoBehaviour
         if (leverButton != null) leverButton.onClick.AddListener(OnSpinClicked);
         if (betUpButton != null) betUpButton.onClick.AddListener(OnBetUpClicked);
         if (betDownButton != null) betDownButton.onClick.AddListener(OnBetDownClicked);
-        if (infoButton != null) infoButton.onClick.AddListener(ShowPaytablePopup);
+        if (infoButton != null) infoButton.onClick.AddListener(OnPaytableClicked);
         if (popupYesButton != null) popupYesButton.onClick.AddListener(OnPopupYesClicked);
-        if (popupNoButton != null) popupNoButton.onClick.AddListener(ClosePopup);
+        if (popupNoButton != null) popupNoButton.onClick.AddListener(OnPopupDismissClicked);
+        if (popupCloseButton != null) popupCloseButton.onClick.AddListener(OnPopupDismissClicked);
+        if (playButton != null) playButton.onClick.AddListener(OnPlayClicked);
+        if (menuPaytableButton != null) menuPaytableButton.onClick.AddListener(OnPaytableClicked);
+        if (backToMenuButton != null) backToMenuButton.onClick.AddListener(OnBackToMenuClicked);
+        if (soundToggleButton != null) soundToggleButton.onClick.AddListener(OnSoundToggleClicked);
     }
 
     private void OnDisable()
@@ -93,9 +120,14 @@ public class SlotUIManager : MonoBehaviour
         if (leverButton != null) leverButton.onClick.RemoveListener(OnSpinClicked);
         if (betUpButton != null) betUpButton.onClick.RemoveListener(OnBetUpClicked);
         if (betDownButton != null) betDownButton.onClick.RemoveListener(OnBetDownClicked);
-        if (infoButton != null) infoButton.onClick.RemoveListener(ShowPaytablePopup);
+        if (infoButton != null) infoButton.onClick.RemoveListener(OnPaytableClicked);
         if (popupYesButton != null) popupYesButton.onClick.RemoveListener(OnPopupYesClicked);
-        if (popupNoButton != null) popupNoButton.onClick.RemoveListener(ClosePopup);
+        if (popupNoButton != null) popupNoButton.onClick.RemoveListener(OnPopupDismissClicked);
+        if (popupCloseButton != null) popupCloseButton.onClick.RemoveListener(OnPopupDismissClicked);
+        if (playButton != null) playButton.onClick.RemoveListener(OnPlayClicked);
+        if (menuPaytableButton != null) menuPaytableButton.onClick.RemoveListener(OnPaytableClicked);
+        if (backToMenuButton != null) backToMenuButton.onClick.RemoveListener(OnBackToMenuClicked);
+        if (soundToggleButton != null) soundToggleButton.onClick.RemoveListener(OnSoundToggleClicked);
     }
 
     private void Start()
@@ -107,25 +139,83 @@ public class SlotUIManager : MonoBehaviour
         }
 
         SetLeverVisual(false);
+        UpdateSoundToggleLabel();
         RefreshInteractableState();
     }
 
     private void OnSpinClicked()
     {
+        PlayButtonClick();
         if (slotMachine != null)
             slotMachine.TrySpin();
     }
 
     private void OnBetUpClicked()
     {
+        PlayButtonClick();
         if (wallet != null && (slotMachine == null || !slotMachine.IsSpinning))
             wallet.IncreaseBet();
     }
 
     private void OnBetDownClicked()
     {
+        PlayButtonClick();
         if (wallet != null && (slotMachine == null || !slotMachine.IsSpinning))
             wallet.DecreaseBet();
+    }
+
+    private void OnPaytableClicked()
+    {
+        PlayButtonClick();
+        ShowPaytablePopup();
+    }
+
+    private void OnPlayClicked()
+    {
+        PlayButtonClick();
+        if (bgmAudioSource != null && !bgmAudioSource.isPlaying)
+            bgmAudioSource.Play();
+
+        if (mainMenuPanel != null) mainMenuPanel.SetActive(false);
+        if (gameplayPanel != null) gameplayPanel.SetActive(true);
+    }
+
+    private void OnBackToMenuClicked()
+    {
+        if (slotMachine != null && slotMachine.IsSpinning)
+            return;
+
+        PlayButtonClick();
+        ClosePopup();
+        if (gameplayPanel != null) gameplayPanel.SetActive(false);
+        if (mainMenuPanel != null) mainMenuPanel.SetActive(true);
+    }
+
+    private void OnSoundToggleClicked()
+    {
+        _isSoundMuted = !_isSoundMuted;
+        AudioListener.volume = _isSoundMuted ? 0f : 1f;
+        UpdateSoundToggleLabel();
+        if (!_isSoundMuted)
+            PlayButtonClick();
+    }
+
+    private void OnPopupDismissClicked()
+    {
+        PlayButtonClick();
+        ClosePopup();
+    }
+
+    public void PlayButtonClick()
+    {
+        if (uiAudioSource != null && buttonClickSfx != null && !_isSoundMuted)
+            uiAudioSource.PlayOneShot(buttonClickSfx);
+    }
+
+    private void UpdateSoundToggleLabel()
+    {
+        if (soundToggleLabel != null)
+            soundToggleLabel.text = _isSoundMuted ? "SOUND: OFF" : "SOUND: ON";
     }
 
     private void HandleCreditsChanged(int credits)
@@ -215,12 +305,12 @@ public class SlotUIManager : MonoBehaviour
             string label = string.IsNullOrEmpty(s.symbolName) ? s.symbolType.ToString() : s.symbolName;
             sb.AppendLine($"• {label}: {s.payoutMultiplier}x Bet");
         }
-        sb.Append("• Any 2 Match: 1x Bet Bonus");
         return sb.ToString();
     }
 
     private void OnPopupYesClicked()
     {
+        PlayButtonClick();
         if (_isRefillPrompt && wallet != null)
         {
             wallet.RefillToStartingCredits();
@@ -244,6 +334,7 @@ public class SlotUIManager : MonoBehaviour
         if (spinButton != null) spinButton.interactable = !spinning;
         if (leverButton != null) leverButton.interactable = !spinning;
         if (infoButton != null) infoButton.interactable = !spinning;
+        if (backToMenuButton != null) backToMenuButton.interactable = !spinning;
 
         if (wallet != null)
         {

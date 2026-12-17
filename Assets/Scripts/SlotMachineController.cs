@@ -4,6 +4,9 @@ using UnityEngine;
 /// <summary>
 /// Orchestrates a complete slot spin: validates bet, rolls RNG targets,
 /// triggers staggered reel animations, evaluates payouts, and updates the wallet.
+/// 
+/// 
+/// basically it does core mechanic of game
 /// </summary>
 public class SlotMachineController : MonoBehaviour
 {
@@ -15,8 +18,6 @@ public class SlotMachineController : MonoBehaviour
     [Tooltip("Configure all playable symbols, sprites, RNG weights, and payout multipliers.")]
     [SerializeField] private SymbolData[] symbols;
 
-    [Tooltip("Optional classic bonus: pays 1x bet when any 2 reels match.")]
-    [SerializeField] private bool enableTwoMatchBonus = true;
 
     [Header("Timing")]
     [Tooltip("Spin duration (seconds) for the first reel before stopping.")]
@@ -54,7 +55,7 @@ public class SlotMachineController : MonoBehaviour
             throw new InvalidOperationException($"{name}: Assign at least one ReelController.");
 
         _rng = new SlotRNG(symbols);
-        _evaluator = new PayoutEvaluator(enableTwoMatchBonus);
+        _evaluator = new PayoutEvaluator();
 
         for (int i = 0; i < reels.Length; i++)
             reels[i].Initialize(symbols);
